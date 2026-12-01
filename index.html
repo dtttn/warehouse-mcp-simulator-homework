@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Warehouse MCP Simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">LOGISTICS × AI × MCP</p>
+      <h1>Warehouse Simulator</h1>
+      <p class="subtitle">상품의 위치와 출고 우선순위를 분리해서 관리하는 가상 물류센터</p>
+    </div>
+    <div class="top-actions">
+      <button id="resetBtn" class="button secondary">초기화 · 상품 20개 재생성</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="main-column">
+      <section class="stats">
+        <article class="stat-card"><span>현재 재고</span><strong id="inventoryCount">20</strong><small>개</small></article>
+        <article class="stat-card"><span>출고 완료</span><strong id="shippedCount">0</strong><small>개</small></article>
+        <article class="stat-card"><span>빈 보관 위치</span><strong id="emptyCount">5</strong><small>칸</small></article>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div><p class="eyebrow">STORAGE MAP</p><h2>물류센터 보관 맵</h2></div>
+          <span class="tag">5 × 5 GRID</span>
+        </div>
+        <p class="help">각 칸은 하나의 보관 위치입니다. 상품의 위치는 무작위로 정해지며, 우선순위와는 독립적입니다.</p>
+        <div class="map-wrap">
+          <div class="map-corner"></div>
+          <div class="column-labels" id="columnLabels"></div>
+          <div class="row-labels" id="rowLabels"></div>
+          <div class="warehouse-grid" id="warehouseGrid" aria-label="5행 5열 보관 맵"></div>
+        </div>
+        <div class="legend">
+          <span><i class="dot red"></i> 빨강</span>
+          <span><i class="dot yellow"></i> 노랑</span>
+          <span><i class="dot blue"></i> 파랑</span>
+          <span class="legend-note">숫자 = 출고 우선순위 (1이 가장 급함)</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div><p class="eyebrow">INVENTORY</p><h2>현재 재고 목록</h2></div>
+          <div class="filters">
+            <select id="colorFilter" aria-label="색상 필터">
+              <option value="all">모든 색상</option><option value="red">빨강</option><option value="yellow">노랑</option><option value="blue">파랑</option>
+            </select>
+            <select id="sortOrder" aria-label="정렬 기준">
+              <option value="priority">우선순위 빠른 순</option><option value="weight">무게 무거운 순</option><option value="location">위치순</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>상품 ID</th><th>색상</th><th>위치</th><th>무게</th><th>우선순위</th><th>작업</th></tr></thead>
+            <tbody id="inventoryTable"></tbody>
+          </table>
+        </div>
+        <p id="emptyInventory" class="empty-state hidden">현재 재고가 없습니다. 초기화 버튼으로 상품을 다시 생성할 수 있습니다.</p>
+      </section>
+    </section>
+
+    <aside class="side-column">
+      <section class="panel">
+        <p class="eyebrow">MCP CONCEPT</p><h2>MCP 구성요소</h2>
+        <p class="help">현재 버전은 MCP의 개념과 데이터 흐름을 설명하는 시뮬레이션입니다. 실제 MCP 서버와 AI 모델이 연결된 것은 아닙니다.</p>
+        <div class="mcp-item resources"><div class="mcp-icon">R</div><div><strong>Resources</strong><p>현재 재고와 출고 기록을 읽을 수 있는 데이터</p></div></div>
+        <div class="mcp-item tools"><div class="mcp-icon">T</div><div><strong>Tools</strong><p>재고 조회, 우선순위 정렬, 상품 출고 처리</p></div></div>
+        <div class="mcp-item prompts"><div class="mcp-icon">P</div><div><strong>Prompts</strong><p>“우선순위가 가장 높은 상품부터 출고하라”는 작업 지침 예시</p></div></div>
+      </section>
+
+      <section class="panel">
+        <p class="eyebrow">AI REQUEST SIMULATION</p><h2>작업 요청</h2>
+        <label class="field-label" for="requestSelect">AI에게 요청할 작업</label>
+        <select id="requestSelect" class="full-width">
+          <option value="top3">출고 우선순위가 가장 높은 상품 3개 찾아줘</option>
+          <option value="red">빨간색 상품을 모두 찾아줘</option>
+          <option value="urgent">우선순위 3 이하인 상품을 찾아줘</option>
+          <option value="summary">현재 재고를 구역별로 집계해 줘</option>
+        </select>
+        <button id="runRequestBtn" class="button primary full-width">요청 실행</button>
+        <div id="requestResult" class="result-box" aria-live="polite">요청을 실행하면 처리 과정과 결과가 여기에 표시됩니다.</div>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading"><div><p class="eyebrow">EVENT LOG</p><h2>시스템 작업 기록</h2></div><button id="clearLogBtn" class="text-button">기록 지우기</button></div>
+        <ol id="eventLog" class="event-log"></ol>
+      </section>
+
+      <section class="panel">
+        <p class="eyebrow">SHIPMENT HISTORY</p><h2>출고 기록</h2>
+        <div id="shipmentHistory" class="history-list"><p class="help">아직 출고된 상품이 없습니다.</p></div>
+      </section>
+    </aside>
+  </main>
+  <footer>학습용 프론트엔드 시뮬레이터 · 데이터는 브라우저 메모리에서만 유지됩니다.</footer>
+  <script src="app.js"></script>
+</body>
+</html>
